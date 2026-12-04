@@ -64,11 +64,11 @@ def main() -> None:
 
     # Annotate massive gain factors
     annots = [
-        (8,  2.3e-9,  r"$2.88\times 10^5\times$", (0, -15)),
+        (8,  2.3e-9,  r"$2.88\times 10^5\times$", (16, -14)),
         (14, 6.1e-21, r"$4.79\times 10^{16}\times$", (0, -15)),
         (20, 5.5e-34, r"$2.43\times 10^{29}\times$", (0, -15)),
-        (26, 8.3e-10, r"$8.57\times 10^4\times$ ($p{=}5$)", (-6, 11)),
-        (32, 1.2e-62, r"$3.41\times 10^{57}\times$", (-18, 12)),
+        (26, 8.3e-10, r"$8.57\times 10^4\times$ ($p{=}5$)", (-12, -16)),
+        (32, 1.2e-62, r"$3.41\times 10^{57}\times$", (-22, 12)),
     ]
     for r_val, y_val, txt, offset in annots:
         ax1.annotate(

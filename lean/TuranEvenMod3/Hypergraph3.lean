@@ -1,18 +1,20 @@
 import TuranEvenMod3.Basic
 
 /-!
-# Finite 3-Graphs, Mod-3 Handshaking Obstruction, and Local Master Theorem
+# Codegree-Vector Mod-3 Obstruction and Local Master Theorem
 
 Zero-dependency Lean 4.31.0 formalization of:
-1. Finite summation over unordered pairs `{u, v} ⊂ Fin n` and triples `{u, v, w} ⊂ Fin n`.
-2. Mod-3 Handshaking Lemma for every 3-uniform hypergraph `G` on `n` vertices:
-   `∑_{{u, v}} codeg(u, v) = 3 * |E(G)|`.
-3. Mod-3 Obstruction (`mod3_obstruction`): for every `r ≡ 2 (mod 3)`, on `n = r + 3` vertices
-   with `max codeg ≤ r`, `C(r + 3, 2) * r ≡ 2 (mod 3)`, so `3 |E(G)| ≤ C(r + 3, 2) * r - 2`!
-4. Elementary Case-1 and Case-2 `∑ codeg(u, v)^2` bounds (using `x_p = r - codeg(p) ≥ 0` and
-   `∑ x_p^2 ≤ (∑ x_p)^2`).
-5. End-to-end local master theorem (`local_master_3graph_ineq`) directly on ANY finite
-   codegree profile `c : Fin Npair → Int` with `0 ≤ c p ≤ r` and `3 ∣ ∑ c p`.
+1. Finite summation `finSum : (Fin m → Int) → Int` and the elementary Cauchy/nonnegativity
+   lemma `∑ x_i^2 ≤ (∑ x_i)^2` for non-negative integer vectors (`finSum_sq_le_sq_finSum`).
+2. Mod-3 arithmetic lemma (`npair_mul_r_mod3`): for every `r ≡ 2 (mod 3)`,
+   `C(r + 3, 2) * r ≡ 2 (mod 3)`.
+3. Mod-3 Obstruction (`mod3_handshaking_obstruction`): for any codegree vector
+   `c : Fin (npair r) → Int` satisfying `∀ p, c p ≤ r` and divisibility by 3
+   (`∃ E, finSum c = 3 * E`, supplied by the 3-uniform Handshaking Lemma proved in Section 2),
+   `finSum c ≤ C(r + 3, 2) * r - 2`.
+4. Elementary Case-1 and Case-2 `∑ (c p)^2` bounds (`sumCodegSq_case1`, `sumCodegSq_case2`).
+5. End-to-end local master theorem (`local_master_3graph_ineq`) on any finite codegree vector
+   `c : Fin (npair r) → Int` with `0 ≤ c p ≤ r` and `3 ∣ ∑ c p`.
 -/
 
 namespace TuranEvenMod3

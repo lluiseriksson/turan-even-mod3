@@ -256,7 +256,7 @@ theorem diag_Qb_bound {r A C_rp1_2 : Int} (hr : 8 ≤ r)
     Int.mul_nonneg (Int.mul_nonneg hA0 (by omega)) (by omega)
   omega
 
-/-- Exact cleared-denominator small diagonal deficit `3 * (delta_s(0) - delta_s(a))`
+/-- Exact cleared-denominator small diagonal deficit `6 * (delta_s(0) - delta_s(a))`
     multiplied by `r * (r + 1) * alphaDen(r) * P(r) > 0`:
     equals `a * (r^7 + 10r^6 + 55r^5 + 166r^4 + 208r^3 - 180r^2 - 652r - 288 - 10 a r * alphaDen(r))`! -/
 def diagSmallGapScaled (r a : Int) : Int :=
@@ -274,7 +274,7 @@ theorem diagSmallGap_at_r_eq (r : Int) :
   unfold oneMinusAlphaNum alphaDen Q
   grind
 
-/-- Exact small diagonal upper bound: `3 δ_s(a) ≤ (1 - α) B` for ALL `0 ≤ a ≤ r` and `r ≥ 5`. -/
+/-- Exact small diagonal upper bound: `6 * delta_s(a) ≤ (1 - α) * B` for ALL `0 ≤ a ≤ r` and `r ≥ 5`. -/
 theorem diagSmallGapScaled_nonneg {r a : Int} (hr : 5 ≤ r) (ha0 : 0 ≤ a) (hatop : a ≤ r) :
     0 ≤ diagSmallGapScaled r a := by
   have had : 0 < alphaDen r := Int.mul_pos (by omega) (Q_pos hr)

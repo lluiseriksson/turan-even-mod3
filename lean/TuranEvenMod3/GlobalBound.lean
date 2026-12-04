@@ -10,8 +10,8 @@ Zero-dependency Lean 4.31.0 formalization of:
      `eH / C(N, r) ≤ B(r) * (1 + α(r) / (N - r - 2) + (1 - α(r)) / (N - r - 1))`
    and its clean single-term corollary `≤ ((N - r - 1) / (N - r - 2)) * B(r)`.
 2. Exact finite-`N` crossover below de Caen / Sidorenko `1 - 1/r`.
-3. Universal single-insertion covering code lower bound via Pikhurko–Verbitsky–Zhukovskii (2026)
-   and MDS stopping redundancy via Han–Siegel (2007).
+3. Universal single-insertion covering code lower bound via Pikhurko–Verbitsky–Zhukovskii (2025)
+   and `[N, N - r - 1]` MDS stopping redundancy via Han–Siegel (2007).
 4. Exact landmark instantiations for all 5 Table 1 even uniformities `r ≡ 2 (mod 6)`:
    - `K_9^{(8)}`:    `π ≤ 327/374` (`t(9, 8) ≥ 47/374 = 1/8 + 1/1496`),
    - `K_{15}^{(14)}`: `π ≤ 4750/5117` (`t(15, 14) ≥ 367/5117 = 1/14 + 3/10234`),
