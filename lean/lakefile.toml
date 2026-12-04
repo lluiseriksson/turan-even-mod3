@@ -1,0 +1,6 @@
+name = "turan_even_mod3"
+version = "1.0.0"
+defaultTargets = ["TuranEvenMod3"]
+
+[[lean_lib]]
+name = "TuranEvenMod3"

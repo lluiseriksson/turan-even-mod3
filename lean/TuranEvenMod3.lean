@@ -1,0 +1,3 @@
+import TuranEvenMod3.Basic
+import TuranEvenMod3.Hypergraph3
+import TuranEvenMod3.GlobalBound

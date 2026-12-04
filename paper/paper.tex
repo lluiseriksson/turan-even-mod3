@@ -1,0 +1,396 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\newcommand{\ex}{\operatorname{ex}}
+\newcommand{\spf}{\operatorname{spf}}
+
+\title{\textbf{Exponential Improvement Over Lu and Zhao (2009) on Tur\'an's Clique Problem $\pi(K_{r+1}^{(r)})$ for Even $r \equiv 2 \pmod{6}$ via a Mod-3 Handshaking Obstruction}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Determining the Tur\'an density $\pi(K_{r+1}^{(r)})$ of the complete $r$-uniform hypergraph on $r+1$ vertices is one of the oldest open problems in extremal combinatorics, posed by Tur\'an in 1941. For even uniformities $r \ge 4$, the classical upper bound $\pi(K_{r+1}^{(r)}) \le 1 - 1/r$ of Sidorenko (1982) and de Caen (1983) was first improved by Lu and Zhao (2009), who obtained a deficit below $1 - 1/r$ of order $O(r^{-2p+2})$ where $p = \spf(r - 1)$ is the smallest prime factor of $r - 1$---super-exponentially small whenever $r - 1$ is prime. Here we prove a closed-form upper bound that breaks this 17-year barrier by an exponential factor across the entire infinite even-uniformity family $r \equiv 2 \pmod{6}$ ($r \ge 8$). Specifically, for every integer $r \ge 8$ with $r \equiv 2 \pmod{3}$ and every $N \ge r + 3$,
+\[
+  \frac{\ex(N, K_{r+1}^{(r)})}{\binom{N}{r}}
+  \;\le\;
+  B(r)\!\left(1 + \frac{\alpha(r)}{N - r - 2} + \frac{1 - \alpha(r)}{N - r - 1}\right)
+  \;\le\;
+  \frac{N - r - 1}{N - r - 2}\,B(r),
+\]
+where
+\[
+  B(r) := 1 - \frac{1}{r} - \frac{2(r - 5)}{r(r + 3)(r^2 + 4r + 6)},
+  \qquad
+  \alpha(r) := \frac{2r(r + 1)}{(r + 3)(r^2 + 4r + 6)}.
+\]
+As $N \to \infty$, this gives $\pi(K_{r+1}^{(r)}) \le B(r)$ and complementary Tur\'an density $t(r+1, r) \ge \frac{1}{r} + \frac{2}{r^3} - O(r^{-4})$ for every even $r \equiv 2 \pmod{6}$ ($r \ge 8$), improving Lu and Zhao (2009) by factors of $2.88 \times 10^5$ at $K_9^{(8)}$ ($\pi \le 327/374$), $4.79 \times 10^{16}$ at $K_{15}^{(14)}$ ($\pi \le 4750/5117$), $2.43 \times 10^{29}$ at $K_{21}^{(20)}$ ($\pi \le 8848/9315$), $8.57 \times 10^4$ at $K_{27}^{(26)}$ ($\pi \le 47484/49387$), and $3.41 \times 10^{57}$ at $K_{33}^{(32)}$ ($\pi \le 52349/54040$), while quadrupling even Lu and Zhao's best-case even-$r$ leading constant ($2/r^3$ vs.\ $1/(2r^3)$ at $r \equiv 4 \pmod 6$). The proof couples $(r+1, r+2)$ and $(r, r+1)$ flag-algebra sum-of-squares blocks at local order $N = r + 3$ so that the vertex-degree quadratic $\sum_v d(v)^2$ cancels identically in the complement $3$-graph $G_W$, leaving a pure pair-codegree inequality driven by the mod-3 Handshaking obstruction $3 \mid \sum_{p} c(p)$ on $\binom{r+3}{2} \equiv 1 \pmod 3$ pairs. Immediate corollaries yield new non-asymptotic lower bounds for single-insertion covering codes (via Pikhurko--Verbitsky--Zhukovskii, 2026) and MDS stopping redundancy (via Han--Siegel, 2007). The universal algebraic identities, 3-graph mod-3 Handshaking obstruction, diagonal convexity bounds, finite-$N$ reduction, and landmark bounds are formalized in zero-dependency Lean~4.31.0 (zero \texttt{sorry}, standard axioms only), accompanied by two independent AST-audited zero-float Python verifiers.
+\end{abstract}
+
+\section{Introduction}
+
+Let $K_{r+1}^{(r)}$ denote the complete $r$-uniform hypergraph on $r+1$ vertices, and let $\ex(N, K_{r+1}^{(r)})$ be the maximum number of edges in a $K_{r+1}^{(r)}$-free $r$-uniform hypergraph on $N$ vertices. Determining the Tur\'an density
+\[
+  \pi(K_{r+1}^{(r)}) := \lim_{N \to \infty} \frac{\ex(N, K_{r+1}^{(r)})}{\binom{N}{r}},
+  \qquad
+  t(r+1, r) := 1 - \pi(K_{r+1}^{(r)})
+\]
+has been open for every $r \ge 3$ since Tur\'an~\cite{turan1941,turan1961} (see the surveys~\cite{sidorenko1995,keevash2011}). The classical upper bound
+\begin{equation}\label{eq:decaen}
+  \pi(K_{r+1}^{(r)}) \;\le\; 1 - \frac{1}{r}
+  \qquad\Longleftrightarrow\qquad
+  t(r+1, r) \;\ge\; \frac{1}{r}
+\end{equation}
+was proved independently by Sidorenko~\cite{sidorenko1982} and de Caen~\cite{decaen1983}.
+
+Subsequent progress on~\eqref{eq:decaen} split sharply by the parity of $r$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item For \emph{odd} $r \ge 3$, Chung and Lu~\cite{chung1999} exploited the parity obstruction at local order $N = r + 2$ (where the complement $2$-graph on $r+2$ odd vertices cannot be $r$-regular) to achieve an $\Omega(1/r^2)$ deficit below $1 - 1/r$ (refined at $r = 5$ by a recent $N = 7$ flag-algebra certificate~\cite{eriksson2026k6}, and extended across an infinite two-parameter sub-clique cone $H_k^r$ in~\cite{eriksson2026cone}).
+  \item For \emph{even} $r \ge 4$, no $2$-graph Handshaking obstruction exists at $N = r + 2$ because $(r+2)r$ is even. The only general improvement over~\eqref{eq:decaen} for even $r \ge 6$ has stood for 17 years: Lu and Zhao~\cite{lu2009} proved an exact structural theorem for $r$-graphs in which every $(r+1)$-set spans $1$ or $r+1$ edges, deducing for every even $r \ge 4$ with $p := \spf(r - 1)$ (the smallest prime factor of $r - 1$) that
+  \begin{equation}\label{eq:lu-zhao}
+    \pi(K_{r+1}^{(r)})
+    \;\le\;
+    1 - \frac{1}{r} - \delta_{\mathrm{LZ}}(r),
+    \qquad
+    \delta_{\mathrm{LZ}}(r)
+    :=
+    \frac{\bigl(1 - r^{-(p-1)}\bigr)(r - 1)^2}{2 r^p \left(\binom{r+p}{p-1} + \binom{r+1}{2}\right)}.
+  \end{equation}
+  When $r \equiv 4 \pmod 6$ (so $p = 3$), $\delta_{\mathrm{LZ}}(r) = \frac{1}{2r^3} - O(r^{-4})$. However, whenever $r \equiv 0, 2 \pmod 6$, $p \ge 5$ and $\delta_{\mathrm{LZ}}(r) = \Theta\bigl(\frac{(p-1)!}{2}\,r^{-2p+2}\bigr)$ collapses rapidly: for instance $\delta_{\mathrm{LZ}}(8) \approx 2.32 \times 10^{-9}$ ($p=7$), $\delta_{\mathrm{LZ}}(14) \approx 6.12 \times 10^{-21}$ ($p=13$), and $\delta_{\mathrm{LZ}}(20) \approx 5.52 \times 10^{-34}$ ($p=19$). Moreover, computer-assisted flag-algebra SDP solvers~\cite{razborov2007} cannot reach $r \ge 6$ at $N = r + 3$ because the number of complement $3$-graphs on $r+3 \ge 9$ vertices exceeds $2^{\binom{9}{3}} = 2^{84}$.
+\end{itemize}
+
+\paragraph{Our contribution.}
+Passing from complement $2$-graphs at $N = r + 2$ to complement $3$-graphs at $N = r + 3$, we discover a closed-form three-block flag-algebra sum-of-squares certificate in which the vertex-degree quadratic $S_{2,d} = \sum_v d(v)^2$ cancels \emph{identically}, reducing the local inequality purely to the pair-codegree quadratic $S_{2,c} = \sum_p c(p)^2$ and the total codegree sum $3E = \sum_p c(p)$. Because every pair $p \in \binom{W}{2}$ has codegree $c(p) \le r$ in a $K_{r+1}^{(r)}$-free $r$-graph and $\binom{r+3}{2} r \equiv 2 \pmod 3$ whenever $r \equiv 2 \pmod 3$, the $3$-uniform Handshaking divisibility $3 \mid \sum_p c(p)$ forbids the top two sums $3E \in \{\binom{r+3}{2} r - 1,\, \binom{r+3}{2} r\}$ simultaneously! This forces a strict universal $\Theta(2/r^3)$ drop below $1 - 1/r$ for every $r \equiv 2 \pmod 3$ with $r \ge 8$---breaking Lu and Zhao's 2009 bound by up to $10^{57}\times$ (and unboundedly for prime $r - 1 \equiv 1 \pmod 6$) across the entire infinite even-uniformity family $r \equiv 2 \pmod 6$.
+
+\begin{theorem}[Mod-3 Handshaking Upper Bound for $\pi(K_{r+1}^{(r)})$]\label{thm:main}
+Let $r \ge 8$ be any integer satisfying $r \equiv 2 \pmod{3}$, and define the exact rational constants
+\begin{align}\label{eq:B-def}
+  B(r)
+  &:= 1 - \frac{1}{r} - \frac{2(r - 5)}{r(r + 3)(r^2 + 4r + 6)}
+  = \frac{(r + 1)(r^3 + 5r^2 + 6r - 8)}{r(r + 3)(r^2 + 4r + 6)}, \notag\\
+  \alpha(r) &:= \frac{2r(r + 1)}{(r + 3)(r^2 + 4r + 6)}.
+\end{align}
+Then for every integer $N \ge r + 3$ and every $K_{r+1}^{(r)}$-free $r$-uniform hypergraph $H$ on $N$ vertices,
+\begin{equation}\label{eq:finite-n}
+  \frac{|E(H)|}{\binom{N}{r}}
+  \;\le\;
+  B(r)\!\left(1 + \frac{\alpha(r)}{N - r - 2} + \frac{1 - \alpha(r)}{N - r - 1}\right)
+  \;\le\;
+  \frac{N - r - 1}{N - r - 2}\,B(r).
+\end{equation}
+In particular, letting $N \to \infty$,
+\begin{equation}\label{eq:asymp}
+  \pi(K_{r+1}^{(r)}) \;\le\; B(r),
+  \qquad
+  t(r + 1, r) \;\ge\; \frac{1}{r} + \frac{2(r - 5)}{r(r + 3)(r^2 + 4r + 6)}
+  \;=\; \frac{1}{r} + \frac{2}{r^3} - O(r^{-4}).
+\end{equation}
+\end{theorem}
+
+\begin{remark}[Scope over Odd vs.\ Even Uniformities]
+Theorem~\ref{thm:main} holds unconditionally for all $r \equiv 2 \pmod 3$, $r \ge 8$. For odd $r \equiv 5 \pmod 6$ ($r = 11, 17, \dots$), Chung and Lu~\cite{chung1999} already obtain the asymptotically stronger $\Omega(1/r^2)$ deficit below $1 - 1/r$. The new world records of Theorem~\ref{thm:main} therefore occur across the entire infinite even-uniformity congruence class $r \equiv 2 \pmod 6$ ($r = 8, 14, 20, 26, 32, \dots$), where $p = \spf(r-1) \ge 5$ and Theorem~\ref{thm:main} beats~\eqref{eq:lu-zhao} by at least $\Omega(r^5)$ everywhere and super-exponentially whenever $r - 1$ is prime (Table~\ref{tab:landmarks}, Figure~\ref{fig:mod3}). Remarkably, the leading constant $2/r^3$ for $r \equiv 2 \pmod 6$ is also $4\times$ larger than Lu and Zhao's best-case even-$r$ constant $1/(2r^3)$ achieved at $r \equiv 4 \pmod 6$.
+\end{remark}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/mod3_turan_bounds.pdf}
+  \caption{(a)~Deficit $\delta(r) = (1 - 1/r) - U(r)$ below the de Caen / Sidorenko baseline~\eqref{eq:decaen} across even uniformities $r \equiv 2 \pmod 6$ ($r = 8, 14, 20, 26, 32$): Theorem~\ref{thm:main} achieves $\sim 2/r^3$, beating Lu and Zhao (2009)~\eqref{eq:lu-zhao} by $8.57 \times 10^4\times$ to $3.41 \times 10^{57}\times$ and quadrupling even Lu and Zhao's best-case $p = 3$ ($r \equiv 4 \pmod 6$) curve $\sim 1/(2r^3)$. (b)~Non-asymptotic two-term and single-term finite-$N$ envelopes~\eqref{eq:finite-n} for $K_9^{(8)}$ ($r = 8$), crossing below $7/8$ at $N_0 = 1{,}319$ and converging to $B(8) = 327/374 \approx 0.874332$.}
+  \label{fig:mod3}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Exact landmark bounds from Theorem~\ref{thm:main} for even uniformities $r \equiv 2 \pmod 6$, compared with Lu and Zhao (2009)~\eqref{eq:lu-zhao} ($p = \spf(r - 1)$). Here $t(r+1, r) \ge 1 - B(r) = 1/r + \delta(r)$ also gives an unconditional lower bound on optimal single-insertion covering code density $S(n, r+1, r)/n^r$ (Corollary~\ref{cor:apps}), and $N_0$ is the exact minimal vertex count at which the single-term envelope~\eqref{eq:finite-n} strictly beats $1 - 1/r$.}
+\label{tab:landmarks}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$K_{r+1}^{(r)}$ & $p$ & $B(r)$ (exact) & $B(r)$ (dec.) & $\delta(r)$ (ours) & $\delta_{\mathrm{LZ}}(r)$~\cite{lu2009} & Gain / $N_0$ \\
+\midrule
+$K_9^{(8)}$ & $7$ & $327/374$ & $0.87433155$ & $1/1496 \approx 6.68 \times 10^{-4}$ & $2.32 \times 10^{-9}$ & $2.88 \times 10^5\times$ \;($1{,}319$) \\
+$K_{15}^{(14)}$ & $13$ & $4750/5117$ & $0.92827829$ & $3/10234 \approx 2.93 \times 10^{-4}$ & $6.12 \times 10^{-21}$ & $4.79 \times 10^{16}\times$ \;($3{,}183$) \\
+$K_{21}^{(20)}$ & $19$ & $8848/9315$ & $0.94986581$ & $1/7452 \approx 1.34 \times 10^{-4}$ & $5.52 \times 10^{-34}$ & $2.43 \times 10^{29}\times$ \;($7{,}101$) \\
+$K_{27}^{(26)}$ & $5$ & $47484/49387$ & $0.96146759$ & $7/98774 \approx 7.09 \times 10^{-5}$ & $8.27 \times 10^{-10}$ & $8.57 \times 10^4\times$ \;($13{,}595$) \\
+$K_{33}^{(32)}$ & $31$ & $52349/54040$ & $0.96870836$ & $9/216160 \approx 4.16 \times 10^{-5}$ & $1.22 \times 10^{-62}$ & $3.41 \times 10^{57}\times$ \;($23{,}301$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{corollary}[Finite-$N$ Crossovers, Covering Codes, and MDS Stopping Redundancy]\label{cor:apps}
+Let $r \ge 8$ satisfy $r \equiv 2 \pmod{3}$ and let $P(r) := r^3 + 5r^2 + 6r - 8$.
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Exact finite-$N$ crossover below de Caen~\eqref{eq:decaen}:} For every integer $N \ge r + 3$ satisfying $2(r - 5)(N - r - 2) > (r + 1)P(r)$, we have $\frac{\ex(N, K_{r+1}^{(r)})}{\binom{N}{r}} < 1 - \frac{1}{r}$ (explicitly $N \ge 1{,}319$ for $K_9^{(8)}$, $N \ge 3{,}183$ for $K_{15}^{(14)}$, $N \ge 7{,}101$ for $K_{21}^{(20)}$, $N \ge 13{,}595$ for $K_{27}^{(26)}$, and $N \ge 23{,}301$ for $K_{33}^{(32)}$).
+  \item \textbf{Single-insertion covering codes:} By Pikhurko, Verbitsky, and Zhukovskii~\cite[Theorem~18]{pikhurko2026codes}, the minimum size $S(n, r+1, r)$ of a covering single-insertion code satisfies $S(n, r+1, r)/n^r \ge t(r+1, r)$ for \emph{every} alphabet size $n \ge r + 1$. Consequently, for every even $r \equiv 2 \pmod 6$ ($r \ge 8$) and every $n \ge r + 1$,
+  \[
+    \frac{S(n, r + 1, r)}{n^r} \;\ge\; 1 - B(r) \;=\; \frac{1}{r} + \frac{2(r - 5)}{r(r + 3)(r^2 + 4r + 6)}
+  \]
+  (e.g., $S(n, 9, 8)/n^8 \ge 47/374$ and $S(n, 15, 14)/n^{14} \ge 367/5117$ for all $n \ge r + 1$).
+  \item \textbf{MDS stopping redundancy:} By Han and Siegel~\cite[Theorem~22]{han2007} and Tur\'an's complementary covering relation $T(N, r+1, r) = \binom{N}{r} - \ex(N, K_{r+1}^{(r)})$, any linear $[N, N - r]$ MDS code over a sufficiently large field has stopping redundancy bounded below by $\bigl\lceil \bigl(1 - \frac{N-r-1}{N-r-2} B(r)\bigr)\binom{N}{r}\bigr\rceil$ for every $N \ge r + 3$, strictly exceeding $\lceil \frac{1}{r}\binom{N}{r}\rceil$ for all $N \ge N_0(r)$.
+\end{enumerate}
+\end{corollary}
+
+\section{Proof of Theorem~\ref{thm:main}}
+
+Fix $r \ge 8$ with $r \equiv 2 \pmod{3}$, set $P(r) := r^3 + 5r^2 + 6r - 8 > 0$, $Q(r) := r^2 + 4r + 6 > 0$, $B := B(r) = \frac{(r+1)P(r)}{r(r+3)Q(r)}$, and $\alpha := \alpha(r) = \frac{2r(r+1)}{(r+3)Q(r)}$. Note that $1 - \alpha = \frac{r^3 + 5r^2 + 16r + 18}{(r+3)Q(r)} > 0$, $\frac{1}{2} < B < 1 - \frac{1}{r} < 1$, and define
+\[
+  g_s := \frac{r^3 + 5r^2 + 6r + 18}{3(r + 1)P(r)} \;>\; 0,
+  \qquad
+  w_b := \frac{2\alpha}{3 r^2 (r + 1) B},
+  \qquad
+  w_s := \frac{1 - \alpha}{6 r^2 B},
+  \qquad
+  w_{g_s} := \frac{g_s}{2}.
+\]
+Let $H = (V, E(H))$ be any $K_{r+1}^{(r)}$-free $r$-uniform hypergraph on $N \ge r + 3$ vertices with $e_H := |E(H)|$.
+
+\subsection{Complement $3$-Graph Dictionary and Exact Averaging Identities}
+
+For every $(r + 3)$-vertex subset $W \subseteq V$, define the \emph{complement $3$-uniform hypergraph} $G_W$ on vertex set $W$ by declaring a $3$-subset $T \in \binom{W}{3}$ to be an edge of $G_W$ if and only if $W \setminus T \in E(H)$. Let $E := |E(G_W)|$ be the number of $3$-edges of $G_W$. For each vertex $v \in W$, let $d(v) := |\{T \in E(G_W) : v \in T\}|$ be its vertex degree; for each unordered pair $p = \{u, v\} \in \binom{W}{2}$, let $c(p) := |\{T \in E(G_W) : p \subseteq T\}|$ be its pair codegree. Set
+\[
+  N_{\mathrm{pair}} := \binom{r + 3}{2},
+  \qquad
+  S_{2,d} := \sum_{v \in W} d(v)^2,
+  \qquad
+  S_{2,c} := \sum_{p \in \binom{W}{2}} c(p)^2.
+\]
+Two basic properties hold on every $W \in \binom{V}{r+3}$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{$3$-Uniform Handshaking:} $\sum_{p \in \binom{W}{2}} c(p) = \sum_{v \in W} d(v) = 3E$, so $3 \mid \sum_{p \in \binom{W}{2}} c(p)$.
+  \item \textbf{Codegree Cap from $K_{r+1}^{(r)}$-Freeness:} For every pair $p \in \binom{W}{2}$, the $(r + 1)$-set $W \setminus p$ contains at most $r$ edges of $H$. Every triple $T = p \cup \{z\} \in E(G_W)$ corresponds bijectively to the $r$-edge $W \setminus (p \cup \{z\}) = (W \setminus p) \setminus \{z\} \in E(H[W \setminus p])$, so
+  \begin{equation}\label{eq:codeg-cap}
+    0 \;\le\; c(p) \;\le\; r \qquad \text{for every } p \in \binom{W}{2}.
+  \end{equation}
+\end{enumerate}
+
+We now construct two global non-negative sums of squares on $H$: one rooted at $(r + 1)$-sets $R \in \binom{V}{r+1}$ (the \emph{big-root} $(r+1, r+2)$ block $Q_b$), and one rooted at $r$-sets $S \in \binom{V}{r}$ (the \emph{small-root} $(r, r+1)$ blocks $Q_s$ and $g_s$).
+
+\paragraph{Big-root $(r+1, r+2)$ block $Q_b$.}
+For each $R \in \binom{V}{r+1}$ and $x \in V \setminus R$, define the flag count
+\[
+  A_R(x) := \bigl|\bigl\{p \in \textstyle\binom{R}{2} : (R \setminus p) \cup \{x\} \in E(H)\bigr\}\bigr| \in \bigl\{0, 1, \dots, \textstyle\binom{r+1}{2}\bigr\}.
+\]
+The global non-negative sum of squares splits into off-diagonal and diagonal parts:
+\begin{equation}\label{eq:sos-b}
+  \Sigma_b^{\mathrm{tot}}
+  := w_b \sum_{R \in \binom{V}{r+1}} \left(\sum_{x \in V \setminus R} \left(\textstyle\binom{r+1}{2} B - A_R(x)\right)\right)^{\!2}
+  = \Sigma_b^{\mathrm{off}} + \Sigma_b^{\mathrm{diag}} \;\ge\; 0.
+\end{equation}
+
+\paragraph{Small-root $(r, r+1)$ blocks $Q_s$ and $g_s$.}
+For each $S \in \binom{V}{r}$ and $x \in V \setminus S$, define the subset $F_S(x) := \{z \in S : (S \setminus \{z\}) \cup \{x\} \in E(H)\} \subseteq S$ and its size $a_S(x) := |F_S(x)| \in \{0, 1, \dots, r\}$. Define the $m = 0$ (mean) and $m = 1$ (traceless harmonic) global sums of squares:
+\begin{align}
+  \Sigma_s^{\mathrm{tot}}
+  &:= w_s \sum_{S \in \binom{V}{r}} \left(\sum_{x \in V \setminus S} \bigl(r B - a_S(x)\bigr)\right)^{\!2}
+  = \Sigma_s^{\mathrm{off}} + \Sigma_s^{\mathrm{diag}} \;\ge\; 0, \label{eq:sos-s}\\
+  \Sigma_{g_s}^{\mathrm{tot}}
+  &:= w_{g_s} \sum_{S \in \binom{V}{r}} \sum_{z \in S} \left(\sum_{x \in V \setminus S} \left(\mathbf{1}_{z \in F_S(x)} - \frac{a_S(x)}{r}\right)\right)^{\!2}
+  = \Sigma_{g_s}^{\mathrm{off}} + \Sigma_{g_s}^{\mathrm{diag}} \;\ge\; 0. \label{eq:sos-gs}
+\end{align}
+
+\begin{lemma}[Exact Global-to-Local Averaging and $S_{2,d}$-Cancellation]\label{lem:avg}
+For every $r$-uniform hypergraph $H$ on $N \ge r + 3$ vertices,
+\begin{multline}\label{eq:global-local}
+  \binom{N - r}{3} e_H + \Sigma_b^{\mathrm{off}} + (N - r - 2)\bigl(\Sigma_s^{\mathrm{off}} + \Sigma_{g_s}^{\mathrm{off}}\bigr) - B\binom{r+3}{3}\binom{N}{r+3} \\
+  \;=\;
+  \frac{1}{3(r + 1)P(r)} \sum_{W \in \binom{V}{r+3}} \mathcal{L}_r\bigl(3E(G_W),\, S_{2,c}(G_W)\bigr),
+\end{multline}
+where the cleared-denominator local excess polynomial is completely independent of $S_{2,d}(G_W)$:
+\begin{equation}\label{eq:L-def}
+  \mathcal{L}_r(M, S_{2,c})
+  \;:=\;
+  (r^3 + 5r^2 + 6r - 4) S_{2,c} + 4 M^2 - r(r^3 + 7r^2 + 16r + 4) M.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix any $W \in \binom{V}{r+3}$ with complement $3$-graph $G_W$.
+
+\emph{Big-root off-diagonal pairs:} Every pair $(R, \{u, v\})$ with $|R| = r+1$ and $u \ne v \in V \setminus R$ determines a unique $(r+3)$-set $W = R \cup \{u, v\}$. For $R = W \setminus \{u, v\}$ and $p \in \binom{R}{2}$, $(R \setminus p) \cup \{u\} = W \setminus (p \cup \{v\}) \in E(H) \iff p \cup \{v\} \in E(G_W)$. Thus $A_R(u) = d(v) - c(u, v)$ and $A_R(v) = d(u) - c(u, v)$. Summing over all $2 N_{\mathrm{pair}}$ ordered pairs $(u, v)$ in $W$ yields:
+\begin{align*}
+  \sum_{u \ne v \in W} 1 &= 2 N_{\mathrm{pair}}, \\
+  \sum_{u \ne v \in W} \bigl(A_R(u) + A_R(v)\bigr) &= 2 \sum_{\{u, v\}} \bigl(d(u) + d(v) - 2 c(u, v)\bigr) = 2(3rE), \\
+  \sum_{u \ne v \in W} A_R(u) A_R(v)
+  &= \sum_{u \ne v} \bigl(d(u)d(v) - c(u,v)(d(u)+d(v)) + c(u,v)^2\bigr).
+\end{align*}
+Using $\sum_{u \ne v} d(u)d(v) = (3E)^2 - S_{2,d}$ and $\sum_{\{u,v\}} c(u,v)(d(u)+d(v)) = \sum_u d(u)\sum_{v \ne u} c(u,v) = \sum_u d(u)\cdot 2d(u) = 2S_{2,d}$, we obtain $\sum_{u \ne v} A_R(u)A_R(v) = 9E^2 - 5S_{2,d} + 2S_{2,c}$. Multiplying by $w_b = \frac{2\alpha}{3r^2(r+1)B}$ gives the local big-root contribution:
+\[
+  Q_{b,\mathrm{loc}}(G_W)
+  = \alpha B\binom{r+3}{3} - 2\alpha E + \frac{4\alpha}{3r^2(r+1)B}\left(\frac{9}{2}E^2 - \frac{5}{2}S_{2,d} + S_{2,c}\right).
+\]
+
+\emph{Small-root off-diagonal pairs:} Every triple $(S, \{u, v\})$ with $|S| = r$ and $u \ne v \in V \setminus S$ is contained in exactly $N - r - 2$ subsets $W = S \cup \{u, v, w\}$ ($w \in V \setminus (S \cup \{u, v\})$). Inside a fixed $W$, writing $T = \{u, v, w\} = W \setminus S$ and $e_T := \mathbf{1}_{T \in E(G_W)}$, for any $z \in S$ we have $(S \setminus \{z\}) \cup \{u\} = W \setminus \{v, w, z\}$, hence $a_S(u) = c(v, w) - e_T$, and similarly $a_S(v) = c(u, w) - e_T$ and $a_S(w) = c(u, v) - e_T$. Summing over all $\binom{r+3}{3}$ triples $T \subseteq W$ and all $6$ ordered distinct pairs $(u, v)$ in $T$:
+\begin{align*}
+  \sum_{T} \sum_{u \ne v \in T} 1 &= 6\binom{r+3}{3}, \\
+  \sum_{T} \sum_{u \ne v \in T} \bigl(a_S(u) + a_S(v)\bigr) &= 4 \sum_{T} \bigl(c(v,w) + c(u,w) + c(u,v) - 3e_T\bigr) = 12rE, \\
+  \sum_{T} \sum_{u \ne v \in T} a_S(u)a_S(v) &= 2\sum_{T} \bigl((c(v,w)-e_T)(c(u,w)-e_T) + \text{cyc.}\bigr) = 2(2S_{2,d} + 3E - 3S_{2,c}),
+\end{align*}
+where the last line uses $\sum_w \sum_{\{u,v\}} c(w,u)c(w,v) = \frac{1}{2}\sum_w ((2d(w))^2 - \sum_{x \ne w} c(w,x)^2) = 2S_{2,d} - S_{2,c}$ and $\sum_T e_T(2(c(v,w)+c(u,w)+c(u,v)) - 3) = 2S_{2,c} - 3E$. Likewise, $|F_S(u) \cap F_S(v)| = |\{z \in S : \{v,w,z\}, \{u,w,z\} \in E(G_W)\}|$, so each unordered pair $\{w, z\} \in \binom{W}{2}$ contributes $2 c(w, z)(c(w, z) - 1)$ across all $(T, u, v)$, giving $\sum_T \sum_{u \ne v \in T} |F_S(u) \cap F_S(v)| = 2(S_{2,c} - 3E)$. Multiplying by $w_s = \frac{1-\alpha}{6r^2 B}$ and $w_{g_s} = \frac{g_s}{2}$ produces:
+\begin{align*}
+  Q_{s,\mathrm{loc}}(G_W)
+  &= (1 - \alpha)B\binom{r+3}{3} - 2(1 - \alpha)E + \frac{1 - \alpha}{3r^2 B}\bigl(2S_{2,d} + 3E - 3S_{2,c}\bigr), \\
+  g_{s,\mathrm{loc}}(G_W)
+  &= g_s\!\left(\frac{r+3}{r} S_{2,c} - \frac{r+1}{r}(3E) - \frac{2}{r} S_{2,d}\right).
+\end{align*}
+
+\emph{Exact $S_{2,d}$-cancellation:} Adding $E + Q_{b,\mathrm{loc}} + Q_{s,\mathrm{loc}} + g_{s,\mathrm{loc}} - B\binom{r+3}{3}$, the constant term $B\binom{r+3}{3}$ cancels identically, the linear terms combine as $E - 2\alpha E - 2(1-\alpha)E = -E$, and multiplying by $3r(r+1)P(r)$ makes the coefficient of $S_{2,d}$ vanish identically:
+\[
+  -20r + 2(r^3 + 5r^2 + 16r + 18) - 2(r^3 + 5r^2 + 6r + 18) \;=\; 0.
+\]
+Dividing out the common factor $r$ yields $\mathcal{L}_r(3E, S_{2,c}) / (3(r+1)P(r))$ identically. Summing over all $W \in \binom{V}{r+3}$ and noting $\sum_W E(G_W) = \binom{N-r}{3} e_H$ completes the proof.
+\end{proof}
+
+\subsection{Step 1: Local Master Inequality via the Mod-3 Handshaking Obstruction}
+
+\begin{lemma}[Local Non-Positivity]\label{lem:local}
+Let $r \ge 8$ satisfy $r \equiv 2 \pmod{3}$, and let $G_W$ be any $3$-graph on $r + 3$ vertices satisfying $0 \le c(p) \le r$ for all $p \in \binom{W}{2}$. Then $\mathcal{L}_r(3E(G_W), S_{2,c}(G_W)) \le 0$.
+\end{lemma}
+
+\begin{proof}
+Set $M := 3E(G_W) = \sum_{p \in \binom{W}{2}} c(p)$ and $N_{\mathrm{pair}} := \binom{r+3}{2}$. Because $r \ge 8$, the coefficient of $S_{2,c}$ in~\eqref{eq:L-def} is $r^3 + 5r^2 + 6r - 4 > 0$, so $\mathcal{L}_r(M, S_{2,c})$ is strictly increasing in $S_{2,c}$. For fixed sum $M$ of $N_{\mathrm{pair}}$ integers $c(p) \in [0, r]$, convexity of $x \mapsto x^2$ maximizes $S_{2,c}$ by pushing variables to the boundary $\{0, r\}$. We split into two exhaustive cases:
+
+\textbf{Case 1: $0 \le M \le (N_{\mathrm{pair}} - 1)r$.}
+Since $c(p) \le r$ for all $p$, we have $S_{2,c} = \sum_p c(p)^2 \le r \sum_p c(p) = rM$. Using $2(N_{\mathrm{pair}} - 1) = r^2 + 5r + 4$, direct algebraic factorization gives
+\begin{equation}\label{eq:case1}
+  \mathcal{L}_r(M, S_{2,c})
+  \;\le\;
+  \mathcal{L}_r(M, rM)
+  \;=\;
+  -2M\bigl((r^3 + 5r^2 + 4r) - 2M\bigr)
+  \;\le\; 0.
+\end{equation}
+
+\textbf{Case 2: $(N_{\mathrm{pair}} - 1)r < M \le N_{\mathrm{pair}} r$.}
+Write $M = (N_{\mathrm{pair}} - 1)r + c_0$ with $1 \le c_0 \le r$. Here is where the mod-3 Handshaking obstruction strikes: since $r \equiv 2 \pmod{3}$, we have $r + 3 \equiv 2 \pmod 3$, $r + 2 \equiv 1 \pmod 3$, and therefore $N_{\mathrm{pair}} = \frac{(r+3)(r+2)}{2} \equiv 1 \pmod{3}$, so
+\[
+  N_{\mathrm{pair}} r \;\equiv\; 2 \pmod{3},
+  \qquad
+  N_{\mathrm{pair}} r - 1 \;\equiv\; 1 \pmod{3}.
+\]
+Because $M = 3E$ is divisible by $3$, both $c_0 = r$ and $c_0 = r - 1$ are \emph{impossible}! Hence $1 \le c_0 \le r - 2$. Moreover, for any $N_{\mathrm{pair}}$ integers $c(p) \in [0, r]$ summing to $(N_{\mathrm{pair}} - 1)r + c_0$, writing $b(p) := r - c(p) \ge 0$ gives $\sum_p b(p) = r - c_0$, so $\sum_p b(p)^2 \le (r - c_0)^2$ and hence
+\[
+  S_{2,c}
+  = \sum_p (r - b(p))^2
+  = N_{\mathrm{pair}} r^2 - 2r(r - c_0) + \sum_p b(p)^2
+  \;\le\; (N_{\mathrm{pair}} - 1)r^2 + c_0^2.
+\]
+Substituting this sharp bound into~\eqref{eq:L-def} yields the exact factorization
+\begin{equation}\label{eq:case2}
+  \mathcal{L}_r(M, S_{2,c})
+  \;\le\;
+  \mathcal{L}_r\bigl((N_{\mathrm{pair}} - 1)r + c_0,\, (N_{\mathrm{pair}} - 1)r^2 + c_0^2\bigr)
+  \;=\;
+  -c_0\, r (r + 2)(r + 3)(r - 2 - c_0)
+  \;\le\; 0
+\end{equation}
+for every $1 \le c_0 \le r - 2$. This completes the proof.
+\end{proof}
+
+\begin{remark}[Sharpness and Necessity of $r \equiv 2 \pmod 3$]
+Equations~\eqref{eq:case1} and~\eqref{eq:case2} show that our certificate achieves \emph{exact equality} $\mathcal{L}_r = 0$ on three codegree profiles: $3E = 0$, $3E = (N_{\mathrm{pair}} - 1)r$ (with one zero pair and $N_{\mathrm{pair}} - 1$ full pairs), and $3E = N_{\mathrm{pair}} r - 2$ (with $c_0 = r - 2$). Conversely, if $c_0 = r - 1$ or $c_0 = r$ were admissible modulo $3$, then~\eqref{eq:case2} would evaluate to $+r(r+2)(r+3)(r-1) > 0$ and $+2r^2(r+2)(r+3) > 0$ respectively, showing that the mod-3 congruence $r \equiv 2 \pmod 3$ is sharp for this ansatz.
+\end{remark}
+
+\subsection{Step 2: Exact Diagonal Convexity Bounds and Global Finite-$N$ Deduction}
+
+\begin{lemma}[Diagonal Upper Bounds]\label{lem:diag}
+For every $r \ge 8$ with $r \equiv 2 \pmod{3}$ and every $N \ge r + 3$,
+\begin{align}
+  \Sigma_b^{\mathrm{diag}} &\;\le\; \alpha B\,\frac{(N - r)(N - r - 1)}{6}\binom{N}{r}, \label{eq:diag-b}\\
+  \Sigma_s^{\mathrm{diag}} + \Sigma_{g_s}^{\mathrm{diag}} &\;\le\; (1 - \alpha)B\,\frac{N - r}{6}\binom{N}{r}. \label{eq:diag-s}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+For the big-root diagonal, each of the $(N - r - 1)\binom{N}{r+1} = \frac{(N-r)(N-r-1)}{r+1}\binom{N}{r}$ pairs $(R, x)$ contributes $w_b\bigl(\binom{r+1}{2}B - A_R(x)\bigr)^2$ with $0 \le A_R(x) \le \binom{r+1}{2}$. Because $2B - 1 = \frac{r^4 + 5r^3 + 4r^2 - 22r - 16}{r(r+3)Q(r)} > 0$ for all $r \ge 5$, we have
+\[
+  \Bigl(\textstyle\binom{r+1}{2}B\Bigr)^2 - \Bigl(\textstyle\binom{r+1}{2}B - A\Bigr)^2
+  = A\bigl(2\textstyle\binom{r+1}{2}B - A\bigr) \;\ge\; 0
+\]
+for all $0 \le A \le \binom{r+1}{2}$. Hence each term is bounded above by its value at $A = 0$, namely $w_b\binom{r+1}{2}^2 B^2 = \frac{\alpha(r+1)B}{6}$. Multiplying by $\frac{(N-r)(N-r-1)}{r+1}\binom{N}{r}$ proves~\eqref{eq:diag-b}.
+
+For the small-root diagonal, each of the $(N - r)\binom{N}{r}$ pairs $(S, x)$ with $a := a_S(x) \in \{0, 1, \dots, r\}$ contributes $\delta_s(a) := w_s(rB - a)^2 + w_{g_s}(a - a^2/r)$. Notice $\delta_s(0) = w_s r^2 B^2 = \frac{(1-\alpha)B}{6}$. Clearing denominators by $r(r+1)(r+3)Q(r)P(r) > 0$ gives
+\begin{align*}
+  &6\, r(r+1)(r+3)Q(r)P(r)\bigl(\delta_s(0) - \delta_s(a)\bigr) \\
+  &\quad = a\Bigl(r^7 + 10r^6 + 55r^5 + 166r^4 + 208r^3 - 180r^2 - 652r - 288 - 10a\,r(r+3)Q(r)\Bigr).
+\end{align*}
+Since $10r(r+3)Q(r) > 0$, the inner linear factor is minimized on $0 \le a \le r$ at the endpoint $a = r$, where it factors identically as
+\[
+  (r^3 + 5r^2 + 16r + 18)(r^4 + 5r^3 + 4r^2 - 22r - 16) \;>\; 0 \qquad (\forall\, r \ge 5).
+\]
+Therefore $\delta_s(a) \le \delta_s(0) = \frac{(1-\alpha)B}{6}$ for all $0 \le a \le r$. Summing over all $(N - r)\binom{N}{r}$ pairs $(S, x)$ proves~\eqref{eq:diag-s}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:apps}]
+Combining Lemma~\ref{lem:avg}, Lemma~\ref{lem:local}, and the identities $\Sigma_b^{\mathrm{off}} = \Sigma_b^{\mathrm{tot}} - \Sigma_b^{\mathrm{diag}} \ge -\Sigma_b^{\mathrm{diag}}$ and $\Sigma_s^{\mathrm{off}} + \Sigma_{g_s}^{\mathrm{off}} \ge -(\Sigma_s^{\mathrm{diag}} + \Sigma_{g_s}^{\mathrm{diag}})$ from~\eqref{eq:sos-b}--\eqref{eq:sos-gs}, we obtain
+\[
+  \binom{N - r}{3} e_H
+  \;\le\;
+  B\binom{r+3}{3}\binom{N}{r+3} + \Sigma_b^{\mathrm{diag}} + (N - r - 2)\bigl(\Sigma_s^{\mathrm{diag}} + \Sigma_{g_s}^{\mathrm{diag}}\bigr).
+\]
+Using $\binom{r+3}{3}\binom{N}{r+3} = \binom{N - r}{3}\binom{N}{r}$ and Lemma~\ref{lem:diag}, divide by $\binom{N - r}{3}\binom{N}{r} = \frac{1}{6}(N-r)(N-r-1)(N-r-2)\binom{N}{r} > 0$:
+\[
+  \frac{e_H}{\binom{N}{r}}
+  \;\le\;
+  B\!\left(1 + \frac{\alpha}{N - r - 2} + \frac{1 - \alpha}{N - r - 1}\right)
+  \;\le\;
+  B\!\left(1 + \frac{1}{N - r - 2}\right)
+  \;=\;
+  \frac{N - r - 1}{N - r - 2}\,B,
+\]
+since $0 < 1 - \alpha < 1$ and $\frac{1}{N - r - 1} < \frac{1}{N - r - 2}$. This proves~\eqref{eq:finite-n} and~\eqref{eq:asymp}.
+
+For Corollary~\ref{cor:apps}(1), $\frac{N-r-1}{N-r-2} B < 1 - \frac{1}{r}$ rearranges directly to $2(r - 5)(N - r - 2) > (r + 1)P(r)$ via $(r-1)r(r+3)Q(r) - r(r+1)P(r) = 2(r-5)r$. Parts~(2) and~(3) follow immediately from~\eqref{eq:asymp} and~\eqref{eq:finite-n} via~\cite[Theorem~18]{pikhurko2026codes} and~\cite[Theorem~22]{han2007}.
+\end{proof}
+
+\section{Formal Verification and Reproducibility}
+
+All code, Lean~4 proofs, and figure scripts are publicly archived under the MIT license at \url{https://github.com/lluiseriksson/turan-even-mod3} and verified continuously on Ubuntu CI across three independent layers:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Zero-dependency Lean~4.31.0 formalization (\texttt{lean/TuranEvenMod3/}):} Compiles cleanly across three modules (\texttt{Basic.lean}, \texttt{Hypergraph3.lean}, \texttt{GlobalBound.lean}) with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero compiler warnings, and standard Lean axioms only (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). The Lean library formally proves all universal polynomial positivity and gap identities, exact $S_{2,d}$ cancellation (\texttt{localExcessScaled\_}\allowbreak\texttt{from\_blocks}), the $3$-uniform Handshaking divisibility and mod-3 obstruction on arbitrary \texttt{ThreeGraph n} (\texttt{mod3\_handshaking\_}\allowbreak\texttt{obstruction}), the Case-1 and Case-2 master inequalities (\texttt{local\_master\_3graph\_ineq}), both exact diagonal convexity bounds (\texttt{diag\_Qb\_bound} and \texttt{diagSmallGapScaled\_}\allowbreak\texttt{nonneg}), the algebraic global finite-$N$ two-term and single-term reductions from the stated SOS hypotheses (\texttt{global\_finite\_n\_two\_term} and \texttt{two\_term\_implies\_}\allowbreak\texttt{single\_term}), exact finite-$N$ crossovers below de Caen's $1 - 1/r$ (\texttt{finite\_n\_beats\_de\_caen}), and all five Table~\ref{tab:landmarks} landmark instantiations ($K_9^{(8)}$, $K_{15}^{(14)}$, $K_{21}^{(20)}$, $K_{27}^{(26)}$, and $K_{33}^{(32)}$). (The combinatorial complement bijection and concrete finite-$N$ double-counting bridge are proved in Section~2 above and directly audited on concrete finite hypergraphs by the cross-auditor below.)
+  \item \textbf{AST-audited pure-integer verifier (\texttt{verify/verify\_zero\_float.py}):} Strictly import-whitelisted pure-stdlib script rejecting all floating-point literals and true division via AST self-audit; independently verifies all algebraic, Case-1/Case-2, diagonal, and mod-3 identities across $99$ uniformities ($8 \le r \le 302$, $r \equiv 2 \pmod 3$) and confirms the exact integer Lu--Zhao (2009) improvement ratios in Table~\ref{tab:landmarks}.
+  \item \textbf{Exact-\texttt{Fraction} cross-auditor (\texttt{verify\_cross\_and\_invariance.py} in \texttt{verify/}):} AST-audited zero-float script that independently evaluates all seven global-to-local averaging identities and the full global SOS decomposition~\eqref{eq:global-local} (\emph{both} LHS and RHS) on concrete $N$-vertex $r$-graphs for $(r, N) \in \{(3,6), (3,7), (4,7), (4,8)\}$, checks exact equality on all three extremal codegree profiles and strict positivity on mod-3 forbidden profiles for $8 \le r \le 62$, and verifies all Table~\ref{tab:landmarks} and Corollary~\ref{cor:apps} milestones.
+\end{enumerate}
+
+\section{Open Problems}
+
+\begin{openproblem}[Mod-5 and Mod-7 Handshaking Obstructions for $r \equiv 0 \pmod 6$ and $K_7^{(6)}$]
+Our $N = r + 3$ certificate exploits the $3$-uniform Handshaking obstruction $3 \mid \sum_p c(p)$ whenever $\binom{r+3}{2} r \not\equiv 0 \pmod 3$, which covers $r \equiv 2 \pmod 6$ (while $r \equiv 4 \pmod 6$ already admits $\Theta(1/r^3)$ via Lu--Zhao~\cite{lu2009}, leaving $r \equiv 0 \pmod 6$---starting at $K_7^{(6)}$---with only $O(r^{-2p+2})$!). Passing to local order $N = r + 5$ (complement $5$-graphs) gives $\binom{r+5}{4} r \equiv 4 \pmod 5$ for $r \equiv 4 \pmod 5$ and $\binom{r+5}{4} r \equiv 1 \pmod 5$ for $r \equiv 1 \pmod 5$ (in particular $r = 6$!). Can a multi-root $(r+3, r+4) + (r+1, r+2) + (r, r+1)$ flag-algebra certificate at $N = r + 5$ achieve a uniform $\Omega(r^{-c})$ deficit (independent of $\spf(r-1)$) for $K_7^{(6)}$ and all even $r \equiv 0 \pmod 6$?
+\end{openproblem}
+
+\begin{openproblem}[Closing the Gap from $2/r^3$ to $\Omega(1/r^2)$ for Even $r$]
+For odd $r$, Chung and Lu~\cite{chung1999} achieve $t(r+1, r) \ge \frac{1}{r} + \Omega(r^{-2})$, whereas for even $r$, both Lu--Zhao ($r \equiv 4 \pmod 6$) and Theorem~\ref{thm:main} ($r \equiv 2 \pmod 6$) yield $\Theta(r^{-3})$, while Tur\'an's conjectured order is $\Theta(\frac{\log r}{r})$ or $\Theta(\frac{1}{r})$ (with best lower bounds $t(r+1, r) \le (\frac{1}{2} + o(1))\frac{\ln r}{r}$ from Sidorenko~\cite{sidorenko1995}). Can higher-harmonic ($m \ge 2$) Johnson-scheme terms at $N = r + 3$ push even-$r$ bounds to $1/r + \Omega(r^{-2})$?
+\end{openproblem}
+
+\begin{openproblem}[Sub-Clique Extensions $H_k^r$ for Even $r$]
+Our $N = r + 3$ three-block elimination gave a positive deficit specifically at the clique boundary $k = r + 1$ (whereas direct substitution at $k \le r$ makes the leading numerator negative). Does adding the $(r+1, r+2)$ harmonic $m = 1$ block or unequal edge/non-edge weights extend the mod-3 Handshaking breakthrough to sub-clique hypergraphs $H_k^r$ ($k < r + 1$) of even uniformity?
+\end{openproblem}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

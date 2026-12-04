@@ -1,0 +1,36 @@
+name: Verify Mod-3 Turan Clique Bound
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  python-verifiers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run zero-float pure-integer verifier
+        run: python verify/verify_zero_float.py
+      - name: Run independent Fraction cross-auditor
+        run: python verify/verify_cross_and_invariance.py
+
+  lean4-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.31.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.31.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Build Lean 4 formalization (zero sorry, zero warnings)
+        working-directory: lean
+        run: lake build
+      - name: Audit zero forbidden tokens (sorry, admit, native_decide, axiom)
+        working-directory: lean
+        run: |
+          ! grep -rnE '\b(sorry|admit|native_decide|axiom)\b' TuranEvenMod3/
